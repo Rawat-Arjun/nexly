@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/datasources/mock_queue_data_source.dart';
+import '../../domain/entities/queue_ticket.dart';
 import '../../domain/entities/clinic.dart';
 import 'clinic_category_filter.dart';
 import 'clinic_card.dart';
@@ -11,6 +13,7 @@ class ClinicListSection extends StatelessWidget {
     required this.selectedCategory,
     required this.onCategorySelected,
     required this.onClinicSelected,
+    required this.queueDataSource,
     super.key,
   });
 
@@ -19,6 +22,7 @@ class ClinicListSection extends StatelessWidget {
   final String selectedCategory;
   final ValueChanged<String> onCategorySelected;
   final ValueChanged<Clinic> onClinicSelected;
+  final MockQueueDataSource queueDataSource;
 
   @override
   Widget build(BuildContext context) {
@@ -74,9 +78,18 @@ class ClinicListSection extends StatelessWidget {
           ...clinics.map(
             (clinic) => Padding(
               padding: const EdgeInsets.only(bottom: 14),
-              child: ClinicCard(
-                clinic: clinic,
-                onTap: () => onClinicSelected(clinic),
+              child: StreamBuilder<List<QueueTicket>>(
+                stream: queueDataSource.watchQueue(clinic),
+                initialData: queueDataSource.queueForClinic(clinic),
+                builder: (context, _) => ClinicCard(
+                  clinic: clinic,
+                  waitingCount: clinic.isOpen
+                      ? queueDataSource.waitingCountFor(clinic)
+                      : null,
+                  estimatedWaitMinutes: queueDataSource
+                      .estimatedWaitMinutesForQueue(clinic),
+                  onTap: () => onClinicSelected(clinic),
+                ),
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+import '../../data/datasources/mock_queue_data_source.dart';
 import '../../data/datasources/mock_clinic_data.dart';
 import '../../domain/entities/clinic.dart';
 import '../../../clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
@@ -28,6 +29,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     'Dermatologist',
   ];
 
+  final _queueDataSource = MockQueueDataSource();
   final _searchController = TextEditingController();
   String _selectedCategory = 'All';
 
@@ -49,13 +51,17 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   void _openClinicDetails(Clinic clinic) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ClinicDetailsScreen(clinic: clinic),
+        builder: (_) => ClinicDetailsScreen(
+          clinic: clinic,
+          queueDataSource: _queueDataSource,
+        ),
       ),
     );
   }
 
   @override
   void dispose() {
+    _queueDataSource.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -95,6 +101,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         clinics: clinics,
                         categories: _categories,
                         selectedCategory: _selectedCategory,
+                        queueDataSource: _queueDataSource,
                         onCategorySelected: (category) {
                           setState(() => _selectedCategory = category);
                         },

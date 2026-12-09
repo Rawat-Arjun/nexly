@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/clinic.dart';
-import 'queue_info.dart';
 
 class ClinicCard extends StatelessWidget {
-  const ClinicCard({required this.clinic, required this.onTap, super.key});
+  const ClinicCard({
+    required this.clinic,
+    required this.waitingCount,
+    required this.estimatedWaitMinutes,
+    required this.onTap,
+    super.key,
+  });
 
   final Clinic clinic;
+  final int? waitingCount;
+  final int? estimatedWaitMinutes;
   final VoidCallback onTap;
 
   @override
@@ -14,6 +21,10 @@ class ClinicCard extends StatelessWidget {
     final statusColor = clinic.isOpen
         ? const Color(0xFF16836F)
         : const Color(0xFF899692);
+    final doctor = clinic.doctor.trim();
+    final clinicSubtitle = doctor.isEmpty
+        ? clinic.specialty
+        : '${clinic.specialty} · $doctor';
 
     return GestureDetector(
       onTap: onTap,
@@ -68,7 +79,7 @@ class ClinicCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${clinic.specialty} · ${clinic.doctor}',
+                        clinicSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -150,22 +161,28 @@ class ClinicCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: QueueInfo(
+                  child: _QueuePreviewMetric(
                     icon: Icons.people_alt_outlined,
-                    label: 'IN THE QUEUE',
-                    value: clinic.isOpen
-                        ? '${clinic.waitingPatients} patients'
-                        : 'Queue unavailable',
+                    label: 'PATIENTS WAITING',
+                    value: waitingCount == null
+                        ? 'Unavailable'
+                        : '$waitingCount patients',
+                    caption: waitingCount == null ? 'Queue unavailable' : null,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: QueueInfo(
+                  child: _QueuePreviewMetric(
                     icon: Icons.schedule_rounded,
-                    label: 'EST. WAIT',
-                    value: clinic.isOpen
-                        ? '~${clinic.waitMinutes} min'
-                        : 'Check later',
+                    label: 'ESTIMATED WAIT',
+                    value: estimatedWaitMinutes == null
+                        ? 'Unavailable'
+                        : estimatedWaitMinutes == 0
+                        ? 'No wait'
+                        : '~$estimatedWaitMinutes min',
+                    caption: estimatedWaitMinutes == null
+                        ? 'Check later'
+                        : 'sample estimate',
                   ),
                 ),
               ],
@@ -190,7 +207,7 @@ class ClinicCard extends StatelessWidget {
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('View queue'),
+                    Text('View Queue'),
                     SizedBox(width: 7),
                     Icon(Icons.arrow_forward_rounded, size: 16),
                   ],
@@ -199,6 +216,78 @@ class ClinicCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _QueuePreviewMetric extends StatelessWidget {
+  const _QueuePreviewMetric({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.caption,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 82),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F7F5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE0ECE7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: const Color(0xFF117B6C)),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF52625D),
+                    fontSize: 9,
+                    letterSpacing: 0.3,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF183B35),
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (caption != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              caption!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFF52625D), fontSize: 10),
+            ),
+          ],
+        ],
       ),
     );
   }

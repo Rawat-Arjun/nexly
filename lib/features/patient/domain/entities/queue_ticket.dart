@@ -1,21 +1,19 @@
 import 'clinic.dart';
 
-enum QueueStatus { waiting, cancelled }
+enum QueueStatus { waiting, nextInLine, serving, completed, cancelled }
 
 class QueueTicket {
   const QueueTicket({
     required this.clinic,
     required this.tokenNumber,
-    required this.queuePosition,
-    required this.patientsAhead,
+    required this.patientName,
     required this.estimatedWaitMinutes,
     required this.status,
   });
 
   final Clinic clinic;
   final String tokenNumber;
-  final int queuePosition;
-  final int patientsAhead;
+  final String patientName;
   final int estimatedWaitMinutes;
   final QueueStatus status;
 
@@ -23,8 +21,7 @@ class QueueTicket {
     return QueueTicket(
       clinic: clinic,
       tokenNumber: tokenNumber,
-      queuePosition: queuePosition,
-      patientsAhead: patientsAhead,
+      patientName: patientName,
       estimatedWaitMinutes: estimatedWaitMinutes,
       status: status ?? this.status,
     );
