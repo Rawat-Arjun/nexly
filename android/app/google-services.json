@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "713243474717",
+    "project_id": "nexly-47846",
+    "storage_bucket": "nexly-47846.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:713243474717:android:1e7855d7b10568de77fff4",
+        "android_client_info": {
+          "package_name": "com.example.nexly"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAV2aXuY2axz2FYRGDpTj8Sb0NhDnUPBWc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

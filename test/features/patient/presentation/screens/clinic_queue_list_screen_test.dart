@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meribaari/features/patient/data/datasources/mock_queue_data_source.dart';
-import 'package:meribaari/features/patient/domain/entities/clinic.dart';
-import 'package:meribaari/features/patient/presentation/screens/clinic_queue_list_screen.dart';
+import 'package:nexly/features/patient/data/datasources/mock_queue_data_source.dart';
+import 'package:nexly/features/patient/domain/entities/clinic.dart';
+import 'package:nexly/features/patient/presentation/screens/clinic_queue_list_screen.dart';
 
 void main() {
   testWidgets(

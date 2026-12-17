@@ -1,6 +1,6 @@
 {
-    "name": "meribaari",
-    "short_name": "meribaari",
+    "name": "nexly",
+    "short_name": "nexly",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

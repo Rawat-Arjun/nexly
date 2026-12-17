@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/auth_account_role.dart';
+import '../../domain/entities/phone_verification_result.dart';
+import '../../domain/entities/user_profile.dart';
+import '../../domain/errors/auth_failure.dart';
+import '../auth_session_scope.dart';
 import '../widgets/auth_components.dart';
 import 'auth_login_screen.dart';
 import 'auth_method_choice_screen.dart';
+import 'phone_verification_screen.dart';
 
 class AuthRegistrationScreen extends StatefulWidget {
   const AuthRegistrationScreen({
@@ -29,6 +34,9 @@ class _AuthRegistrationScreenState extends State<AuthRegistrationScreen> {
   final _clinicNameController = TextEditingController();
   final _clinicAddressController = TextEditingController();
 
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
   bool get _isClinic => widget.role == AuthAccountRole.clinic;
   bool get _usesEmail => widget.method == AuthMethod.email;
 
@@ -45,7 +53,61 @@ class _AuthRegistrationScreenState extends State<AuthRegistrationScreen> {
   }
 
   void _validateForm() {
-    _formKey.currentState?.validate();
+    _submit();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final registration = UserProfileRegistration(
+        name: _nameController.text.trim(),
+        requestedRole: _isClinic
+            ? RequestedUserRole.clinicOwner
+            : RequestedUserRole.patient,
+      );
+      if (_usesEmail) {
+        await AuthSessionScope.of(context).registerWithEmail(
+          email: _emailController.text,
+          password: _passwordController.text,
+          registration: registration,
+        );
+      } else {
+        final result = await AuthSessionScope.of(context)
+            .sendPhoneRegistrationCode(
+              phoneNumber: _phoneController.text,
+              registration: registration,
+            );
+        if (!mounted) {
+          return;
+        }
+        if (result case PhoneVerificationCodeSent()) {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PhoneVerificationScreen(
+                phoneNumber: _phoneController.text.trim(),
+                session: result,
+                registration: registration,
+              ),
+            ),
+          );
+        }
+      }
+    } on AuthFailure catch (failure) {
+      if (mounted) {
+        setState(() => _errorMessage = failure.message);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   void _openLoginChoice() {
@@ -165,10 +227,14 @@ class _AuthRegistrationScreenState extends State<AuthRegistrationScreen> {
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.telephoneNumber],
                   ),
+                if (_errorMessage case final message?) ...[
+                  const SizedBox(height: 12),
+                  AuthFeedbackMessage(message: message),
+                ],
                 const SizedBox(height: 20),
                 AuthPrimaryButton(
-                  label: 'Register',
-                  onPressed: _validateForm,
+                  label: _isSubmitting ? 'Please wait...' : 'Register',
+                  onPressed: _isSubmitting ? null : _validateForm,
                   icon: Icons.arrow_forward_rounded,
                 ),
               ],

@@ -188,7 +188,7 @@ class AuthOutlinedButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +571,34 @@ class AuthInlineLink extends StatelessWidget {
   }
 }
 
+class AuthFeedbackMessage extends StatelessWidget {
+  const AuthFeedbackMessage({
+    required this.message,
+    this.isError = true,
+    super.key,
+  });
+
+  final String message;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isError ? const Color(0xFF9B4949) : const Color(0xFF176F62);
+    final backgroundColor = isError
+        ? const Color(0xFFFFF0EF)
+        : const Color(0xFFEAF5F1);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(message, style: TextStyle(color: color, fontSize: 13)),
+    );
+  }
+}
+
 abstract final class AuthValidators {
   static String? required(String? value, String label) {
     if (value == null || value.trim().isEmpty) {
@@ -599,13 +627,10 @@ abstract final class AuthValidators {
       return requiredError;
     }
 
-    final phone = value!.trim();
-    if (!RegExp(r'^\+?[0-9()\s.-]+$').hasMatch(phone)) {
-      return 'Enter a valid phone number.';
-    }
-    final digitCount = phone.replaceAll(RegExp(r'\D'), '').length;
-    if (digitCount < 10 || digitCount > 15) {
-      return 'Enter a phone number with 10 to 15 digits.';
+    final normalizedPhone = value!.replaceAll(RegExp(r'[\s().-]'), '');
+    if (!RegExp(r'^\+[1-9]\d{9,14}$').hasMatch(normalizedPhone)) {
+      return 'Enter a phone number in international format, including its '
+          'country code (starting with +).';
     }
     return null;
   }

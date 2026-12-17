@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../../data/datasources/mock_queue_data_source.dart';
 import '../../data/datasources/mock_clinic_data.dart';
 import '../../domain/entities/clinic.dart';
-import '../../../clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
 import 'clinic_details_screen.dart';
 import '../widgets/clinic_list_section.dart';
 import '../widgets/clinic_search_field.dart';
@@ -116,21 +114,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         ),
       ),
       bottomNavigationBar: const PatientBottomNavigation(),
-      floatingActionButton: kDebugMode
-          ? FloatingActionButton.extended(
-              heroTag: 'dev-clinic-staff-dashboard',
-              tooltip: 'Development only: open staff dashboard',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ClinicStaffDashboardScreen(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.medical_information_outlined),
-              label: const Text('DEV · Staff Dashboard'),
-            )
-          : null,
     );
   }
 }

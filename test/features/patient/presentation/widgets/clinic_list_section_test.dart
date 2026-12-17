@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meribaari/features/patient/data/datasources/mock_queue_data_source.dart';
-import 'package:meribaari/features/patient/domain/entities/clinic.dart';
-import 'package:meribaari/features/patient/presentation/widgets/clinic_list_section.dart';
+import 'package:nexly/features/patient/data/datasources/mock_queue_data_source.dart';
+import 'package:nexly/features/patient/domain/entities/clinic.dart';
+import 'package:nexly/features/patient/presentation/widgets/clinic_list_section.dart';
 
 void main() {
   testWidgets('clinic preview reflects join and cancellation updates', (

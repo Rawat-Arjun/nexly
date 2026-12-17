@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../auth/presentation/widgets/auth_account_menu.dart';
+
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
 
@@ -24,7 +26,7 @@ class HomeHeader extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         const Text(
-          'MeriBaari',
+          'nexly',
           style: TextStyle(
             color: Color(0xFF183B35),
             fontSize: 19,
@@ -51,18 +53,7 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        const CircleAvatar(
-          radius: 19,
-          backgroundColor: Color(0xFFE0EFEB),
-          child: Text(
-            'AS',
-            style: TextStyle(
-              color: Color(0xFF126E61),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
+        const AuthAccountMenu(),
       ],
     );
   }

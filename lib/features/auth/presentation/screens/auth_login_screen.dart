@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../models/auth_account_role.dart';
+import '../../domain/entities/phone_verification_result.dart';
+import '../../domain/errors/auth_failure.dart';
+import '../auth_session_scope.dart';
+import '../auth_service_scope.dart';
 import '../widgets/auth_components.dart';
 import 'auth_method_choice_screen.dart';
 import 'auth_registration_screen.dart';
 import 'forgot_password_screen.dart';
+import 'phone_verification_screen.dart';
 
 class AuthLoginScreen extends StatefulWidget {
   const AuthLoginScreen({required this.role, required this.method, super.key});
@@ -21,6 +26,9 @@ class _AuthLoginScreenState extends State<AuthLoginScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  bool _isSubmitting = false;
+  String? _errorMessage;
 
   bool get _usesEmail => widget.method == AuthMethod.email;
 
@@ -61,6 +69,50 @@ class _AuthLoginScreenState extends State<AuthLoginScreen> {
             AuthRegistrationScreen(role: widget.role, method: method),
       ),
     );
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      if (_usesEmail) {
+        await AuthSessionScope.of(context).signInWithEmail(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+      } else {
+        final result = await AuthServiceScope.of(
+          context,
+        ).sendPhoneVerificationCode(phoneNumber: _phoneController.text);
+        if (!mounted) {
+          return;
+        }
+        if (result case PhoneVerificationCodeSent()) {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PhoneVerificationScreen(
+                phoneNumber: _phoneController.text.trim(),
+                session: result,
+              ),
+            ),
+          );
+        }
+      }
+    } on AuthFailure catch (failure) {
+      if (mounted) {
+        setState(() => _errorMessage = failure.message);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -124,10 +176,14 @@ class _AuthLoginScreenState extends State<AuthLoginScreen> {
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.telephoneNumber],
                     ),
+                  if (_errorMessage case final message?) ...[
+                    const SizedBox(height: 8),
+                    AuthFeedbackMessage(message: message),
+                  ],
                   const SizedBox(height: 7),
                   AuthPrimaryButton(
-                    label: 'Login',
-                    onPressed: () => _formKey.currentState?.validate(),
+                    label: _isSubmitting ? 'Please wait...' : 'Login',
+                    onPressed: _isSubmitting ? null : _submit,
                     icon: Icons.login_rounded,
                   ),
                 ],

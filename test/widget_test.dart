@@ -1,15 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meribaari/app/app.dart';
-import 'package:meribaari/features/clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
-import 'package:meribaari/features/patient/presentation/screens/patient_home_screen.dart';
+import 'package:nexly/app/app.dart';
+import 'package:nexly/features/auth/domain/entities/auth_user.dart';
+import 'package:nexly/features/auth/domain/entities/user_profile.dart';
+import 'package:nexly/features/auth/presentation/screens/phone_verification_screen.dart';
+import 'package:nexly/features/clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
+import 'package:nexly/features/patient/presentation/screens/patient_home_screen.dart';
+
+import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_user_profile_repository.dart';
+
+Future<FakeAuthService> pumpNexlyApp(
+  WidgetTester tester, {
+  AuthUser? initialUser,
+  FakeUserProfileRepository? profileRepository,
+}) async {
+  final authService = FakeAuthService(initialUser: initialUser);
+  final repository = profileRepository ?? FakeUserProfileRepository();
+  addTearDown(authService.dispose);
+  await tester.pumpWidget(
+    NexlyApp(authService: authService, profileRepository: repository),
+  );
+  await tester.pumpAndSettle();
+  return authService;
+}
 
 void main() {
   testWidgets('app opens on the Nexly authentication welcome screen', (
     tester,
   ) async {
-    await tester.pumpWidget(const NexlyApp());
-    await tester.pumpAndSettle();
+    await pumpNexlyApp(tester);
 
     expect(find.text('Welcome to Nexly'), findsOneWidget);
     expect(find.text('Better Queues. Better Experiences.'), findsOneWidget);
@@ -17,10 +37,100 @@ void main() {
     expect(find.text('Create Account'), findsOneWidget);
   });
 
+  testWidgets('restores an existing Firebase session on startup', (
+    tester,
+  ) async {
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'test-user', email: 'person@example.com'),
+    );
+
+    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text("You're signed in"), findsNothing);
+  });
+
+  testWidgets('routes only an approved clinic-owner profile to clinic home', (
+    tester,
+  ) async {
+    final repository = FakeUserProfileRepository(
+      initialProfile: const UserProfile(
+        name: 'Clinic Owner',
+        role: UserRole.clinicOwner,
+        clinicOwnerApprovalStatus: ClinicOwnerApprovalStatus.approved,
+      ),
+    );
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'clinic-user'),
+      profileRepository: repository,
+    );
+
+    expect(find.text('Clinic Staff Dashboard'), findsOneWidget);
+    expect(find.text('Clinics near you'), findsNothing);
+  });
+
+  testWidgets('shows pending approval instead of granting clinic access', (
+    tester,
+  ) async {
+    final repository = FakeUserProfileRepository(
+      initialProfile: const UserProfile(
+        name: 'Pending Owner',
+        role: UserRole.patient,
+        clinicOwnerApprovalStatus: ClinicOwnerApprovalStatus.pending,
+      ),
+    );
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'pending-user'),
+      profileRepository: repository,
+    );
+
+    expect(find.text('Clinic request pending'), findsOneWidget);
+    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+    expect(find.text('Clinics near you'), findsNothing);
+  });
+
+  testWidgets('shows rejected clinic-owner requests without dashboard access', (
+    tester,
+  ) async {
+    final repository = FakeUserProfileRepository(
+      initialProfile: const UserProfile(
+        name: 'Rejected Owner',
+        role: UserRole.patient,
+        clinicOwnerApprovalStatus: ClinicOwnerApprovalStatus.rejected,
+      ),
+    );
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'rejected-user'),
+      profileRepository: repository,
+    );
+
+    expect(find.text('Clinic request not approved'), findsOneWidget);
+    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+    expect(find.text('Clinics near you'), findsNothing);
+  });
+
+  testWidgets('handles a missing backend profile without guessing a role', (
+    tester,
+  ) async {
+    final repository = FakeUserProfileRepository()..missingOnGet = true;
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'profile-missing-user'),
+      profileRepository: repository,
+    );
+
+    expect(find.text('Profile setup required'), findsOneWidget);
+    expect(find.text('Clinics near you'), findsNothing);
+    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+    expect(find.text('Welcome to Nexly'), findsNothing);
+  });
+
   testWidgets('patient email registration validates its email fields', (
     tester,
   ) async {
-    await tester.pumpWidget(const NexlyApp());
+    await pumpNexlyApp(tester);
     await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
 
@@ -72,7 +182,7 @@ void main() {
   testWidgets(
     'patient phone registration only asks for name and phone number',
     (tester) async {
-      await tester.pumpWidget(const NexlyApp());
+      await pumpNexlyApp(tester);
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Patient'));
@@ -93,7 +203,7 @@ void main() {
   testWidgets(
     'clinic email registration only requests owner and clinic essentials',
     (tester) async {
-      await tester.pumpWidget(const NexlyApp());
+      await pumpNexlyApp(tester);
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Clinic'));
@@ -124,7 +234,7 @@ void main() {
   );
 
   testWidgets('login opens role-specific forgot password form', (tester) async {
-    await tester.pumpWidget(const NexlyApp());
+    await pumpNexlyApp(tester);
     await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Patient Login'));
@@ -145,7 +255,7 @@ void main() {
   testWidgets('clinic login has separate email and phone forms', (
     tester,
   ) async {
-    await tester.pumpWidget(const NexlyApp());
+    await pumpNexlyApp(tester);
     await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Clinic Login'));
@@ -170,6 +280,177 @@ void main() {
     expect(find.text('Password'), findsNothing);
     expect(find.text('Forgot Password?'), findsNothing);
     expect(find.text('OTP'), findsNothing);
+  });
+
+  testWidgets('email login creates an authenticated session', (tester) async {
+    final authService = await pumpNexlyApp(tester);
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Patient Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Email'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'person@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'password123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Login'));
+    await tester.pumpAndSettle();
+
+    expect(authService.signedInEmail, 'person@example.com');
+    expect(find.text('Clinics near you'), findsOneWidget);
+  });
+
+  testWidgets('login role selection does not override the backend role', (
+    tester,
+  ) async {
+    await pumpNexlyApp(tester);
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clinic Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Email'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'person@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'password123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+  });
+
+  testWidgets('email registration calls the auth service', (tester) async {
+    final authService = await pumpNexlyApp(tester);
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Patient'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Email'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Asha');
+    await tester.enterText(find.byType(TextFormField).at(1), 'new@example.com');
+    await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+    await tester.enterText(find.byType(TextFormField).at(3), 'password123');
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+    await tester.pumpAndSettle();
+
+    expect(authService.registeredEmail, 'new@example.com');
+    expect(find.text('Clinics near you'), findsOneWidget);
+  });
+
+  testWidgets('clinic registration remains pending until backend approval', (
+    tester,
+  ) async {
+    final repository = FakeUserProfileRepository();
+    await pumpNexlyApp(tester, profileRepository: repository);
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clinic'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Email'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Asha Patel');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Nexly Clinic');
+    await tester.enterText(find.byType(TextFormField).at(2), '1 Main Street');
+    await tester.enterText(
+      find.byType(TextFormField).at(3),
+      'asha@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(4), 'password123');
+    await tester.enterText(find.byType(TextFormField).at(5), 'password123');
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+    await tester.pumpAndSettle();
+
+    expect(repository.createdRegistrations, hasLength(1));
+    expect(
+      repository.createdRegistrations.single.requestedRole,
+      RequestedUserRole.clinicOwner,
+    );
+    expect(find.text('Clinic request pending'), findsOneWidget);
+    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+  });
+
+  testWidgets('phone login verifies an OTP, resends, and signs out', (
+    tester,
+  ) async {
+    final authService = await pumpNexlyApp(tester);
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Patient Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Phone'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, '+14155552671');
+    await tester.tap(find.widgetWithText(FilledButton, 'Login'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhoneVerificationScreen), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '000000');
+    await tester.tap(find.text('Verify Code'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('That verification code is incorrect. Try again.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Resend Code'));
+    await tester.pumpAndSettle();
+    expect(authService.phoneCodeRequests, 2);
+    expect(find.text('A new verification code was sent.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '123456');
+    await tester.tap(find.text('Verify Code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(authService.phoneCodeVerifications, 2);
+
+    await tester.tap(find.byTooltip('Account options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to Nexly'), findsOneWidget);
+  });
+
+  testWidgets('forgot password sends a Firebase reset request', (tester) async {
+    final authService = await pumpNexlyApp(tester);
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Patient Login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Email'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forgot Password?'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'person@example.com',
+    );
+    await tester.tap(find.text('Send Reset Link'));
+    await tester.pumpAndSettle();
+
+    expect(authService.resetEmail, 'person@example.com');
+    expect(
+      find.text(
+        'If an account exists for this email, a reset link has been sent.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('patient home continues to display clinic discovery', (

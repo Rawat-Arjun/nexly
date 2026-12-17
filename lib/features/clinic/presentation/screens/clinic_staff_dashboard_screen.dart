@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/datasources/mock_staff_queue_data.dart';
 import '../../domain/entities/queue_patient.dart';
 import '../../domain/services/demo_queue_manager.dart';
+import '../../../auth/presentation/widgets/auth_account_menu.dart';
 import '../widgets/queue_patient_tile.dart';
 
 class ClinicStaffDashboardScreen extends StatefulWidget {
@@ -175,6 +176,7 @@ class _ClinicStaffDashboardScreenState
       appBar: AppBar(
         backgroundColor: const Color(0xFFF6F8F6),
         surfaceTintColor: Colors.transparent,
+        actions: const [AuthAccountMenu(), SizedBox(width: 12)],
         title: const Text(
           'Clinic Staff Dashboard',
           style: TextStyle(

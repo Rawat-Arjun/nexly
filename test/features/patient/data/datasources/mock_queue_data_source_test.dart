@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meribaari/features/patient/data/datasources/mock_queue_data_source.dart';
-import 'package:meribaari/features/patient/domain/entities/clinic.dart';
-import 'package:meribaari/features/patient/domain/entities/queue_ticket.dart';
+import 'package:nexly/features/patient/data/datasources/mock_queue_data_source.dart';
+import 'package:nexly/features/patient/domain/entities/clinic.dart';
+import 'package:nexly/features/patient/domain/entities/queue_ticket.dart';
 
 void main() {
   const clinic = Clinic(
