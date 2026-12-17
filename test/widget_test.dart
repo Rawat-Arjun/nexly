@@ -5,21 +5,32 @@ import 'package:nexly/features/auth/domain/entities/auth_user.dart';
 import 'package:nexly/features/auth/domain/entities/user_profile.dart';
 import 'package:nexly/features/auth/presentation/screens/phone_verification_screen.dart';
 import 'package:nexly/features/clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
-import 'package:nexly/features/patient/presentation/screens/patient_home_screen.dart';
+import 'package:nexly/features/patient/domain/entities/patient_clinic.dart';
 
 import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_patient_clinic_repository.dart';
+import 'helpers/fake_patient_queue_repository.dart';
 import 'helpers/fake_user_profile_repository.dart';
 
 Future<FakeAuthService> pumpNexlyApp(
   WidgetTester tester, {
   AuthUser? initialUser,
   FakeUserProfileRepository? profileRepository,
+  FakePatientClinicRepository? clinicRepository,
 }) async {
   final authService = FakeAuthService(initialUser: initialUser);
   final repository = profileRepository ?? FakeUserProfileRepository();
+  final patientClinicRepository =
+      clinicRepository ?? FakePatientClinicRepository();
+  final queueRepository = FakePatientQueueRepository();
   addTearDown(authService.dispose);
   await tester.pumpWidget(
-    NexlyApp(authService: authService, profileRepository: repository),
+    NexlyApp(
+      authService: authService,
+      profileRepository: repository,
+      patientClinicRepository: patientClinicRepository,
+      patientQueueRepository: queueRepository,
+    ),
   );
   await tester.pumpAndSettle();
   return authService;
@@ -45,7 +56,7 @@ void main() {
       initialUser: const AuthUser(id: 'test-user', email: 'person@example.com'),
     );
 
-    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinics'), findsOneWidget);
     expect(find.text("You're signed in"), findsNothing);
   });
 
@@ -66,7 +77,7 @@ void main() {
     );
 
     expect(find.text('Clinic Staff Dashboard'), findsOneWidget);
-    expect(find.text('Clinics near you'), findsNothing);
+    expect(find.text('Clinics'), findsNothing);
   });
 
   testWidgets('shows pending approval instead of granting clinic access', (
@@ -87,7 +98,7 @@ void main() {
 
     expect(find.text('Clinic request pending'), findsOneWidget);
     expect(find.text('Clinic Staff Dashboard'), findsNothing);
-    expect(find.text('Clinics near you'), findsNothing);
+    expect(find.text('Clinics'), findsNothing);
   });
 
   testWidgets('shows rejected clinic-owner requests without dashboard access', (
@@ -108,7 +119,7 @@ void main() {
 
     expect(find.text('Clinic request not approved'), findsOneWidget);
     expect(find.text('Clinic Staff Dashboard'), findsNothing);
-    expect(find.text('Clinics near you'), findsNothing);
+    expect(find.text('Clinics'), findsNothing);
   });
 
   testWidgets('handles a missing backend profile without guessing a role', (
@@ -122,7 +133,7 @@ void main() {
     );
 
     expect(find.text('Profile setup required'), findsOneWidget);
-    expect(find.text('Clinics near you'), findsNothing);
+    expect(find.text('Clinics'), findsNothing);
     expect(find.text('Clinic Staff Dashboard'), findsNothing);
     expect(find.text('Welcome to Nexly'), findsNothing);
   });
@@ -300,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(authService.signedInEmail, 'person@example.com');
-    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinics'), findsOneWidget);
   });
 
   testWidgets('login role selection does not override the backend role', (
@@ -321,7 +332,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Login'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinics'), findsOneWidget);
     expect(find.text('Clinic Staff Dashboard'), findsNothing);
   });
 
@@ -345,7 +356,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(authService.registeredEmail, 'new@example.com');
-    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinics'), findsOneWidget);
   });
 
   testWidgets('clinic registration remains pending until backend approval', (
@@ -416,7 +427,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '123456');
     await tester.tap(find.text('Verify Code'));
     await tester.pumpAndSettle();
-    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinics'), findsOneWidget);
     expect(authService.phoneCodeVerifications, 2);
 
     await tester.tap(find.byTooltip('Account options'));
@@ -456,14 +467,31 @@ void main() {
   testWidgets('patient home continues to display clinic discovery', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: PatientHomeScreen()));
-    await tester.pumpAndSettle();
+    const clinic = PatientClinic(
+      id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+      name: 'Sanjeevani Family Clinic',
+      city: 'Pune',
+      averageConsultationTime: 10,
+      doctors: [
+        PatientDoctor(
+          id: 'bbbbbbbbbbbbbbbbbbbbbbbb',
+          name: 'Dr. Meera Kulkarni',
+          specialization: 'General Physician',
+          averageConsultationTime: 10,
+        ),
+      ],
+    );
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'patient-user'),
+      clinicRepository: FakePatientClinicRepository(clinics: [clinic]),
+    );
 
-    expect(find.text('Clinics near you'), findsOneWidget);
+    expect(find.text('Clinics'), findsOneWidget);
     expect(find.text('Sanjeevani Family Clinic'), findsOneWidget);
   });
 
-  testWidgets('clinic staff dashboard queue controls remain available', (
+  testWidgets('clinic dashboard does not show fabricated queue controls', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -472,7 +500,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Clinic Staff Dashboard'), findsOneWidget);
-    expect(find.text('Today\'s queue'), findsOneWidget);
-    expect(find.text('Call Next'), findsOneWidget);
+    expect(
+      find.text('Clinic queue management is unavailable'),
+      findsOneWidget,
+    );
+    expect(find.text('Call Next'), findsNothing);
   });
 }

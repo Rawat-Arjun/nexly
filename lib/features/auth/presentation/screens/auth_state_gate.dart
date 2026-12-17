@@ -7,12 +7,21 @@ import '../widgets/auth_components.dart';
 import 'auth_welcome_screen.dart';
 import 'profile_status_screen.dart';
 import '../../../clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
-import '../../../patient/presentation/screens/patient_home_screen.dart';
+import '../../../patient/domain/repositories/patient_clinic_repository.dart';
+import '../../../patient/domain/repositories/patient_queue_repository.dart';
+import '../../../patient/presentation/screens/patient_navigation_shell.dart';
 
 class AuthStateGate extends StatefulWidget {
-  const AuthStateGate({required this.controller, super.key});
+  const AuthStateGate({
+    required this.controller,
+    required this.clinicRepository,
+    required this.queueRepository,
+    super.key,
+  });
 
   final AuthSessionController controller;
+  final PatientClinicRepository clinicRepository;
+  final PatientQueueRepository queueRepository;
 
   @override
   State<AuthStateGate> createState() => _AuthStateGateState();
@@ -106,7 +115,10 @@ class _AuthStateGateState extends State<AuthStateGate> {
       );
     }
     if (profile.role == UserRole.patient) {
-      return const PatientHomeScreen();
+      return PatientNavigationShell(
+        clinicRepository: widget.clinicRepository,
+        queueRepository: widget.queueRepository,
+      );
     }
     if (profile.role == UserRole.clinicOwner &&
         profile.clinicOwnerApprovalStatus ==

@@ -6,17 +6,23 @@ import '../features/auth/presentation/auth_session_controller.dart';
 import '../features/auth/presentation/auth_session_scope.dart';
 import '../features/auth/presentation/auth_service_scope.dart';
 import '../features/auth/presentation/screens/auth_state_gate.dart';
+import '../features/patient/domain/repositories/patient_clinic_repository.dart';
+import '../features/patient/domain/repositories/patient_queue_repository.dart';
 import 'theme/app_theme.dart';
 
 class NexlyApp extends StatefulWidget {
   const NexlyApp({
     required this.authService,
     required this.profileRepository,
+    required this.patientClinicRepository,
+    required this.patientQueueRepository,
     super.key,
   });
 
   final AuthService authService;
   final UserProfileRepository profileRepository;
+  final PatientClinicRepository patientClinicRepository;
+  final PatientQueueRepository patientQueueRepository;
 
   @override
   State<NexlyApp> createState() => _NexlyAppState();
@@ -50,7 +56,11 @@ class _NexlyAppState extends State<NexlyApp> {
           title: 'Nexly',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
-          home: AuthStateGate(controller: _sessionController),
+          home: AuthStateGate(
+            controller: _sessionController,
+            clinicRepository: widget.patientClinicRepository,
+            queueRepository: widget.patientQueueRepository,
+          ),
         ),
       ),
     );

@@ -35,24 +35,6 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        const Icon(
-          Icons.location_on_outlined,
-          color: Color(0xFF147D6E),
-          size: 19,
-        ),
-        const SizedBox(width: 4),
-        const Flexible(
-          child: Text(
-            'Pune, Maharashtra',
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Color(0xFF4E625E),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
         const AuthAccountMenu(),
       ],
     );

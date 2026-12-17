@@ -30,13 +30,10 @@ class AuthAccountMenu extends StatelessWidget {
       child: const CircleAvatar(
         radius: 19,
         backgroundColor: Color(0xFFE0EFEB),
-        child: Text(
-          'AS',
-          style: TextStyle(
-            color: Color(0xFF126E61),
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
+        child: Icon(
+          Icons.person_outline_rounded,
+          color: Color(0xFF126E61),
+          size: 20,
         ),
       ),
     );

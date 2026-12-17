@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../../../auth/presentation/auth_session_scope.dart';
+import '../../../auth/presentation/models/auth_session_state.dart';
+
 class WelcomeSection extends StatelessWidget {
   const WelcomeSection({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final sessionState = AuthSessionScope.of(context).state;
+    final greeting = switch (sessionState) {
+      AuthSessionProfileReady(:final profile) => 'Welcome back, ${profile.name}',
+      _ => 'Welcome to Nexly',
+    };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Good morning, Asha',
+        Text(
+          greeting,
           style: TextStyle(
             color: Color(0xFF52706A),
             fontSize: 14,
