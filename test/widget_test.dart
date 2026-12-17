@@ -4,10 +4,11 @@ import 'package:nexly/app/app.dart';
 import 'package:nexly/features/auth/domain/entities/auth_user.dart';
 import 'package:nexly/features/auth/domain/entities/user_profile.dart';
 import 'package:nexly/features/auth/presentation/screens/phone_verification_screen.dart';
-import 'package:nexly/features/clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
+import 'package:nexly/features/clinic/domain/entities/clinic_owner_clinic.dart';
 import 'package:nexly/features/patient/domain/entities/patient_clinic.dart';
 
 import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_clinic_management_repository.dart';
 import 'helpers/fake_patient_clinic_repository.dart';
 import 'helpers/fake_patient_queue_repository.dart';
 import 'helpers/fake_user_profile_repository.dart';
@@ -17,12 +18,15 @@ Future<FakeAuthService> pumpNexlyApp(
   AuthUser? initialUser,
   FakeUserProfileRepository? profileRepository,
   FakePatientClinicRepository? clinicRepository,
+  FakeClinicManagementRepository? clinicManagementRepository,
 }) async {
   final authService = FakeAuthService(initialUser: initialUser);
   final repository = profileRepository ?? FakeUserProfileRepository();
   final patientClinicRepository =
       clinicRepository ?? FakePatientClinicRepository();
   final queueRepository = FakePatientQueueRepository();
+  final clinicOperationsRepository =
+      clinicManagementRepository ?? FakeClinicManagementRepository();
   addTearDown(authService.dispose);
   await tester.pumpWidget(
     NexlyApp(
@@ -30,6 +34,7 @@ Future<FakeAuthService> pumpNexlyApp(
       profileRepository: repository,
       patientClinicRepository: patientClinicRepository,
       patientQueueRepository: queueRepository,
+      clinicManagementRepository: clinicOperationsRepository,
     ),
   );
   await tester.pumpAndSettle();
@@ -76,8 +81,60 @@ void main() {
       profileRepository: repository,
     );
 
-    expect(find.text('Clinic Staff Dashboard'), findsOneWidget);
+    expect(find.text('Dashboard'), findsWidgets);
+    expect(
+      find.text('No clinic is registered to this account'),
+      findsOneWidget,
+    );
     expect(find.text('Clinics'), findsNothing);
+  });
+
+  testWidgets('approved clinic owners can navigate all clinic tabs', (
+    tester,
+  ) async {
+    final repository = FakeUserProfileRepository(
+      initialProfile: const UserProfile(
+        name: 'Clinic Owner',
+        email: 'owner@example.com',
+        phone: '+15555550123',
+        role: UserRole.clinicOwner,
+        clinicOwnerApprovalStatus: ClinicOwnerApprovalStatus.approved,
+      ),
+    );
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'clinic-user'),
+      profileRepository: repository,
+    );
+
+    await tester.tap(find.text('Queue'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No clinic is associated with this account'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Doctors'));
+    await tester.pumpAndSettle();
+    expect(find.text('Register your clinic first'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('owner@example.com'), findsOneWidget);
+    expect(find.text('+15555550123'), findsOneWidget);
+    expect(find.text('ACCESS: APPROVED'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('No clinic is linked to this account'),
+      180,
+    );
+    expect(find.text('No clinic is linked to this account'), findsOneWidget);
+
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No clinic is registered to this account'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows pending approval instead of granting clinic access', (
@@ -97,7 +154,7 @@ void main() {
     );
 
     expect(find.text('Clinic request pending'), findsOneWidget);
-    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+    expect(find.text('Clinic overview is unavailable'), findsNothing);
     expect(find.text('Clinics'), findsNothing);
   });
 
@@ -118,7 +175,7 @@ void main() {
     );
 
     expect(find.text('Clinic request not approved'), findsOneWidget);
-    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+    expect(find.text('Clinic overview is unavailable'), findsNothing);
     expect(find.text('Clinics'), findsNothing);
   });
 
@@ -134,7 +191,7 @@ void main() {
 
     expect(find.text('Profile setup required'), findsOneWidget);
     expect(find.text('Clinics'), findsNothing);
-    expect(find.text('Clinic Staff Dashboard'), findsNothing);
+    expect(find.text('Clinic overview is unavailable'), findsNothing);
     expect(find.text('Welcome to Nexly'), findsNothing);
   });
 
@@ -491,19 +548,51 @@ void main() {
     expect(find.text('Sanjeevani Family Clinic'), findsOneWidget);
   });
 
-  testWidgets('clinic dashboard does not show fabricated queue controls', (
+  testWidgets('clinic doctor form validates and creates through repository', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: ClinicStaffDashboardScreen()),
+    final clinicManagementRepository = FakeClinicManagementRepository(
+      clinics: const [
+        ClinicOwnerClinic(
+          id: 'cccccccccccccccccccccccc',
+          name: 'Owner Clinic',
+          city: 'Portland',
+          averageConsultationTime: 15,
+          isActive: true,
+        ),
+      ],
+    );
+    final repository = FakeUserProfileRepository(
+      initialProfile: const UserProfile(
+        name: 'Clinic Owner',
+        role: UserRole.clinicOwner,
+        clinicOwnerApprovalStatus: ClinicOwnerApprovalStatus.approved,
+      ),
+    );
+    await pumpNexlyApp(
+      tester,
+      initialUser: const AuthUser(id: 'clinic-user'),
+      profileRepository: repository,
+      clinicManagementRepository: clinicManagementRepository,
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Clinic Staff Dashboard'), findsOneWidget);
-    expect(
-      find.text('Clinic queue management is unavailable'),
-      findsOneWidget,
-    );
-    expect(find.text('Call Next'), findsNothing);
+    await tester.tap(find.text('Doctors'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add doctor').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a doctor name.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Dr. Rowan Lee');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Cardiology');
+    await tester.enterText(find.byType(TextFormField).at(2), '20');
+    await tester.tap(find.text('Add doctor').last);
+    await tester.pumpAndSettle();
+
+    expect(clinicManagementRepository.doctorCreations, 1);
+    expect(find.text('Dr. Rowan Lee'), findsOneWidget);
   });
 }

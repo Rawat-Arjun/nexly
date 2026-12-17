@@ -30,6 +30,19 @@ class BackendApiClient {
     required Map<String, Object?> body,
   }) => _request(method: 'POST', path: path, body: body);
 
+  Future<Map<String, Object?>> putJson(
+    String path, {
+    required Map<String, Object?> body,
+  }) => _request(method: 'PUT', path: path, body: body);
+
+  Future<Map<String, Object?>> patchJson(
+    String path, {
+    required Map<String, Object?> body,
+  }) => _request(method: 'PATCH', path: path, body: body);
+
+  Future<Map<String, Object?>> deleteJson(String path) =>
+      _request(method: 'DELETE', path: path);
+
   Future<Map<String, Object?>> _request({
     required String method,
     required String path,
@@ -91,13 +104,18 @@ class BackendApiClient {
 
   ApiFailure _failureFromResponse(http.Response response) {
     final decoded = _decodeErrorBody(response.body);
+    if (decoded != null) {
+      return ApiFailure(decoded, statusCode: response.statusCode);
+    }
+
     final message = switch (response.statusCode) {
-      400 => 'The profile details could not be accepted.',
+      400 => 'The request data could not be accepted.',
       401 => 'Your session could not be verified. Please sign in again.',
-      404 => 'No profile was found for this account.',
-      409 => 'A profile already exists for this account.',
-      503 => 'The profile service is temporarily unavailable.',
-      _ => decoded ?? 'The server could not complete the request.',
+      403 => 'You are not allowed to perform this action.',
+      404 => 'The requested resource was not found.',
+      409 => 'The request conflicts with the current resource state.',
+      503 => 'The service is temporarily unavailable.',
+      _ => 'The server could not complete the request.',
     };
     return ApiFailure(message, statusCode: response.statusCode);
   }

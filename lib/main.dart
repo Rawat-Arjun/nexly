@@ -8,6 +8,7 @@ import 'config/api_config.dart';
 import 'features/auth/data/services/api_user_profile_repository.dart';
 import 'features/auth/data/services/backend_api_client.dart';
 import 'features/auth/data/services/firebase_auth_service.dart';
+import 'features/clinic/data/repositories/api_clinic_management_repository.dart';
 import 'features/patient/data/repositories/api_patient_clinic_repository.dart';
 import 'features/patient/data/repositories/api_patient_queue_repository.dart';
 
@@ -28,6 +29,7 @@ void main() async {
       profileRepository: profileRepository,
       patientClinicRepository: ApiPatientClinicRepository(apiClient),
       patientQueueRepository: ApiPatientQueueRepository(apiClient),
+      clinicManagementRepository: ApiClinicManagementRepository(apiClient),
     ),
   );
 }

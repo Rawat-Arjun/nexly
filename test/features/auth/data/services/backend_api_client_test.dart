@@ -79,7 +79,7 @@ void main() {
             .having(
               (error) => error.message,
               'message',
-              'The profile details could not be accepted.',
+              'Invalid request data',
             ),
       ),
     );

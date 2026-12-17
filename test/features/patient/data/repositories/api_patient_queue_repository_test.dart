@@ -21,86 +21,89 @@ void main() {
     await authService.dispose();
   });
 
-  test('discovers active entries through supported clinic and queue routes', () async {
-    final requestPaths = <String>[];
-    final httpClient = MockClient((request) async {
-      requestPaths.add(request.url.path);
-      if (request.url.path == '/clinics') {
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'clinics': [
-              {
-                '_id': 'aaaaaaaaaaaaaaaaaaaaaaaa',
-                'name': 'Sanjeevani Clinic',
-                'city': 'Pune',
-                'averageConsultationTime': 10,
+  test(
+    'discovers active entries through supported clinic and queue routes',
+    () async {
+      final requestPaths = <String>[];
+      final httpClient = MockClient((request) async {
+        requestPaths.add(request.url.path);
+        if (request.url.path == '/clinics') {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'clinics': [
+                {
+                  '_id': 'aaaaaaaaaaaaaaaaaaaaaaaa',
+                  'name': 'Sanjeevani Clinic',
+                  'city': 'Pune',
+                  'averageConsultationTime': 10,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors') {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'doctors': [
+                {
+                  '_id': 'bbbbbbbbbbbbbbbbbbbbbbbb',
+                  'name': 'Dr. Mehta',
+                  'specialization': 'General Physician',
+                  'averageConsultationTime': 10,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        if (request.url.path ==
+            '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors/bbbbbbbbbbbbbbbbbbbbbbbb/queue/my-entry') {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'entry': {
+                'id': 'cccccccccccccccccccccccc',
+                'tokenNumber': 12,
+                'displayToken': 'A-012',
+                'status': 'waiting',
+                'patientsAhead': 2,
+                'estimatedWaitMinutes': 20,
+                'sessionStatus': 'active',
               },
-            ],
-          }),
-          200,
-        );
-      }
-      if (request.url.path == '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors') {
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'doctors': [
-              {
-                '_id': 'bbbbbbbbbbbbbbbbbbbbbbbb',
-                'name': 'Dr. Mehta',
-                'specialization': 'General Physician',
-                'averageConsultationTime': 10,
-              },
-            ],
-          }),
-          200,
-        );
-      }
-      if (request.url.path ==
-          '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors/bbbbbbbbbbbbbbbbbbbbbbbb/queue/my-entry') {
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'entry': {
-              'id': 'cccccccccccccccccccccccc',
-              'tokenNumber': 12,
-              'displayToken': 'A-012',
-              'status': 'waiting',
-              'patientsAhead': 2,
-              'estimatedWaitMinutes': 20,
-              'sessionStatus': 'active',
-            },
-          }),
-          200,
-        );
-      }
-      fail('Unexpected API route ${request.url.path}');
-    });
-    final repository = ApiPatientQueueRepository(
-      BackendApiClient(
-        baseUrl: 'https://api.example.test',
-        authService: authService,
-        httpClient: httpClient,
-      ),
-    );
-    addTearDown(httpClient.close);
+            }),
+            200,
+          );
+        }
+        fail('Unexpected API route ${request.url.path}');
+      });
+      final repository = ApiPatientQueueRepository(
+        BackendApiClient(
+          baseUrl: 'https://api.example.test',
+          authService: authService,
+          httpClient: httpClient,
+        ),
+      );
+      addTearDown(httpClient.close);
 
-    final queues = await repository.getActiveQueues();
+      final queues = await repository.getActiveQueues();
 
-    expect(requestPaths, [
-      '/clinics',
-      '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors',
-      '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors/bbbbbbbbbbbbbbbbbbbbbbbb/queue/my-entry',
-    ]);
-    expect(queues, hasLength(1));
-    expect(queues.single.clinicName, 'Sanjeevani Clinic');
-    expect(queues.single.doctorName, 'Dr. Mehta');
-    expect(queues.single.displayToken, 'A-012');
-    expect(queues.single.patientsAhead, 2);
-    expect(queues.single.estimatedWaitMinutes, 20);
-    expect(queues.single.status, PatientQueueEntryStatus.waiting);
-  });
+      expect(requestPaths, [
+        '/clinics',
+        '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors',
+        '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors/bbbbbbbbbbbbbbbbbbbbbbbb/queue/my-entry',
+      ]);
+      expect(queues, hasLength(1));
+      expect(queues.single.clinicName, 'Sanjeevani Clinic');
+      expect(queues.single.doctorName, 'Dr. Mehta');
+      expect(queues.single.displayToken, 'A-012');
+      expect(queues.single.patientsAhead, 2);
+      expect(queues.single.estimatedWaitMinutes, 20);
+      expect(queues.single.status, PatientQueueEntryStatus.waiting);
+    },
+  );
 
   test('treats the backend my-entry 404 as no active queue', () async {
     final httpClient = MockClient((request) async {
@@ -156,6 +159,73 @@ void main() {
     expect(await repository.getActiveQueues(), isEmpty);
   });
 
+  test('shows a real terminal queue status returned by the backend', () async {
+    final httpClient = MockClient((request) async {
+      if (request.url.path == '/clinics') {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'clinics': [
+              {
+                '_id': 'aaaaaaaaaaaaaaaaaaaaaaaa',
+                'name': 'Sanjeevani Clinic',
+                'city': 'Pune',
+                'averageConsultationTime': 10,
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/clinics/aaaaaaaaaaaaaaaaaaaaaaaa/doctors') {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'doctors': [
+              {
+                '_id': 'bbbbbbbbbbbbbbbbbbbbbbbb',
+                'name': 'Dr. Mehta',
+                'specialization': 'General Physician',
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      if (request.url.path.endsWith('/queue/my-entry')) {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'entry': {
+              'id': 'cccccccccccccccccccccccc',
+              'tokenNumber': 12,
+              'displayToken': 'A-012',
+              'status': 'no_show',
+              'patientsAhead': 0,
+              'estimatedWaitMinutes': null,
+              'sessionStatus': 'completed',
+            },
+          }),
+          200,
+        );
+      }
+      fail('Unexpected API route ${request.url.path}');
+    });
+    final repository = ApiPatientQueueRepository(
+      BackendApiClient(
+        baseUrl: 'https://api.example.test',
+        authService: authService,
+        httpClient: httpClient,
+      ),
+    );
+    addTearDown(httpClient.close);
+
+    final queues = await repository.getActiveQueues();
+
+    expect(queues.single.status, PatientQueueEntryStatus.noShow);
+    expect(queues.single.displayToken, 'A-012');
+  });
+
   test('uses the supported leave route', () async {
     http.Request? sentRequest;
     final httpClient = MockClient((request) async {
@@ -184,27 +254,30 @@ void main() {
     expect(sentRequest?.body, '{}');
   });
 
-  test('does not replace clinic API errors with an empty queue result', () async {
-    final httpClient = MockClient(
-      (_) async => http.Response(
-        jsonEncode({'success': false, 'message': 'Internal server error'}),
-        500,
-      ),
-    );
-    final repository = ApiPatientQueueRepository(
-      BackendApiClient(
-        baseUrl: 'https://api.example.test',
-        authService: authService,
-        httpClient: httpClient,
-      ),
-    );
-    addTearDown(httpClient.close);
+  test(
+    'does not replace clinic API errors with an empty queue result',
+    () async {
+      final httpClient = MockClient(
+        (_) async => http.Response(
+          jsonEncode({'success': false, 'message': 'Internal server error'}),
+          500,
+        ),
+      );
+      final repository = ApiPatientQueueRepository(
+        BackendApiClient(
+          baseUrl: 'https://api.example.test',
+          authService: authService,
+          httpClient: httpClient,
+        ),
+      );
+      addTearDown(httpClient.close);
 
-    await expectLater(
-      repository.getActiveQueues(),
-      throwsA(isA<ApiFailure>()),
-    );
-  });
+      await expectLater(
+        repository.getActiveQueues(),
+        throwsA(isA<ApiFailure>()),
+      );
+    },
+  );
 }
 
 PatientActiveQueue _queue() => const PatientActiveQueue(

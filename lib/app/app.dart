@@ -6,6 +6,7 @@ import '../features/auth/presentation/auth_session_controller.dart';
 import '../features/auth/presentation/auth_session_scope.dart';
 import '../features/auth/presentation/auth_service_scope.dart';
 import '../features/auth/presentation/screens/auth_state_gate.dart';
+import '../features/clinic/domain/repositories/clinic_management_repository.dart';
 import '../features/patient/domain/repositories/patient_clinic_repository.dart';
 import '../features/patient/domain/repositories/patient_queue_repository.dart';
 import 'theme/app_theme.dart';
@@ -16,6 +17,7 @@ class NexlyApp extends StatefulWidget {
     required this.profileRepository,
     required this.patientClinicRepository,
     required this.patientQueueRepository,
+    required this.clinicManagementRepository,
     super.key,
   });
 
@@ -23,6 +25,7 @@ class NexlyApp extends StatefulWidget {
   final UserProfileRepository profileRepository;
   final PatientClinicRepository patientClinicRepository;
   final PatientQueueRepository patientQueueRepository;
+  final ClinicManagementRepository clinicManagementRepository;
 
   @override
   State<NexlyApp> createState() => _NexlyAppState();
@@ -60,6 +63,7 @@ class _NexlyAppState extends State<NexlyApp> {
             controller: _sessionController,
             clinicRepository: widget.patientClinicRepository,
             queueRepository: widget.patientQueueRepository,
+            clinicManagementRepository: widget.clinicManagementRepository,
           ),
         ),
       ),

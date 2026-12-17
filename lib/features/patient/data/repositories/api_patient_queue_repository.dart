@@ -90,6 +90,9 @@ class ApiPatientQueueRepository implements PatientQueueRepository {
         status: switch (entry['status']) {
           'waiting' => PatientQueueEntryStatus.waiting,
           'serving' => PatientQueueEntryStatus.serving,
+          'served' => PatientQueueEntryStatus.served,
+          'no_show' => PatientQueueEntryStatus.noShow,
+          'cancelled' => PatientQueueEntryStatus.cancelled,
           _ => throw const FormatException('Queue entry status is invalid.'),
         },
         patientsAhead: _requiredInt(entry, 'patientsAhead'),
@@ -148,11 +151,7 @@ class ApiPatientQueueRepository implements PatientQueueRepository {
 }
 
 class _ClinicRef {
-  const _ClinicRef({
-    required this.id,
-    required this.name,
-    required this.city,
-  });
+  const _ClinicRef({required this.id, required this.name, required this.city});
 
   final String id;
   final String name;

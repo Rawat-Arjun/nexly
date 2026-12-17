@@ -12,6 +12,7 @@ import 'package:nexly/features/patient/presentation/screens/patient_my_queue_scr
 import 'package:nexly/features/patient/presentation/screens/patient_queue_history_screen.dart';
 
 import '../../../helpers/fake_auth_service.dart';
+import '../../../helpers/fake_clinic_management_repository.dart';
 import '../../../helpers/fake_patient_clinic_repository.dart';
 import '../../../helpers/fake_patient_queue_repository.dart';
 import '../../../helpers/fake_user_profile_repository.dart';
@@ -42,6 +43,7 @@ void main() {
         profileRepository: profileRepository,
         patientClinicRepository: clinicRepository,
         patientQueueRepository: queueRepository,
+        clinicManagementRepository: FakeClinicManagementRepository(),
       ),
     );
     await tester.pumpAndSettle();
@@ -141,6 +143,7 @@ void main() {
         profileRepository: FakeUserProfileRepository(),
         patientClinicRepository: repository,
         patientQueueRepository: FakePatientQueueRepository(),
+        clinicManagementRepository: FakeClinicManagementRepository(),
       ),
     );
     await tester.pumpAndSettle();
@@ -176,7 +179,7 @@ void main() {
     expect(queueRepository.leftQueues.map((queue) => queue.entryId), [
       'cccccccccccccccccccccccc',
     ]);
-    expect(find.text('No active queues'), findsOneWidget);
+    expect(find.text('No queue updates today'), findsOneWidget);
   });
 
   testWidgets('my queue shows an API error and retries without fake data', (
@@ -190,18 +193,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Temporary backend error'), findsOneWidget);
-    expect(find.text('No active queues'), findsNothing);
+    expect(find.text('No queue updates today'), findsNothing);
 
     queueRepository.getError = null;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
     expect(queueRepository.getCalls, 2);
-    expect(find.text('No active queues'), findsOneWidget);
+    expect(find.text('No queue updates today'), findsOneWidget);
+  });
+
+  testWidgets('my queue displays the backend no-show status', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PatientMyQueueScreen(
+          repository: FakePatientQueueRepository(
+            queues: [_queue(status: PatientQueueEntryStatus.noShow)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No-show'), findsOneWidget);
+    expect(
+      find.text('The clinic marked this visit as a no-show.'),
+      findsOneWidget,
+    );
   });
 }
 
-PatientActiveQueue _queue() => const PatientActiveQueue(
+PatientActiveQueue _queue({
+  PatientQueueEntryStatus status = PatientQueueEntryStatus.waiting,
+}) => PatientActiveQueue(
   entryId: 'cccccccccccccccccccccccc',
   clinicId: 'aaaaaaaaaaaaaaaaaaaaaaaa',
   clinicName: 'Sanjeevani Clinic',
@@ -211,7 +235,7 @@ PatientActiveQueue _queue() => const PatientActiveQueue(
   doctorSpecialization: 'General Physician',
   tokenNumber: 12,
   displayToken: 'A-012',
-  status: PatientQueueEntryStatus.waiting,
+  status: status,
   patientsAhead: 2,
   estimatedWaitMinutes: 20,
   sessionStatus: PatientQueueSessionStatus.active,

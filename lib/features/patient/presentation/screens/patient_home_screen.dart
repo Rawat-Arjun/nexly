@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/widgets/app_bottom_navigation.dart';
 import '../../../auth/domain/errors/api_failure.dart';
 import '../../../auth/domain/errors/auth_failure.dart';
 import '../../domain/entities/patient_clinic.dart';
@@ -9,8 +10,8 @@ import '../../domain/repositories/patient_clinic_repository.dart';
 import '../widgets/clinic_category_filter.dart';
 import '../widgets/clinic_search_field.dart';
 import '../widgets/home_header.dart';
-import '../widgets/patient_bottom_navigation.dart';
 import '../widgets/patient_clinic_card.dart';
+import '../widgets/patient_navigation_destinations.dart';
 import '../widgets/welcome_section.dart';
 import 'clinic_details_screen.dart';
 
@@ -40,12 +41,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   bool _isLoading = true;
 
   List<String> get _specialties {
-    final specialties = _clinics
-        .expand((clinic) => clinic.doctors)
-        .map((doctor) => doctor.specialization)
-        .toSet()
-        .toList()
-      ..sort();
+    final specialties =
+        _clinics
+            .expand((clinic) => clinic.doctors)
+            .map((doctor) => doctor.specialization)
+            .toSet()
+            .toList()
+          ..sort();
     return ['All', ...specialties];
   }
 
@@ -169,10 +171,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         ),
       ),
       bottomNavigationBar: widget.showBottomNavigation
-          ? PatientBottomNavigation(
+          ? AppBottomNavigation(
+              destinations: patientNavigationDestinations,
               selectedIndex: 0,
-              onDestinationSelected:
-                  widget.onNavigationSelected ?? (_) {},
+              onDestinationSelected: widget.onNavigationSelected ?? (_) {},
             )
           : null,
     );

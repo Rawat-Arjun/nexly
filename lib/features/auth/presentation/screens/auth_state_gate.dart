@@ -6,7 +6,8 @@ import '../../presentation/models/auth_session_state.dart';
 import '../widgets/auth_components.dart';
 import 'auth_welcome_screen.dart';
 import 'profile_status_screen.dart';
-import '../../../clinic/presentation/screens/clinic_staff_dashboard_screen.dart';
+import '../../../clinic/domain/repositories/clinic_management_repository.dart';
+import '../../../clinic/presentation/screens/clinic_navigation_shell.dart';
 import '../../../patient/domain/repositories/patient_clinic_repository.dart';
 import '../../../patient/domain/repositories/patient_queue_repository.dart';
 import '../../../patient/presentation/screens/patient_navigation_shell.dart';
@@ -16,12 +17,14 @@ class AuthStateGate extends StatefulWidget {
     required this.controller,
     required this.clinicRepository,
     required this.queueRepository,
+    required this.clinicManagementRepository,
     super.key,
   });
 
   final AuthSessionController controller;
   final PatientClinicRepository clinicRepository;
   final PatientQueueRepository queueRepository;
+  final ClinicManagementRepository clinicManagementRepository;
 
   @override
   State<AuthStateGate> createState() => _AuthStateGateState();
@@ -123,7 +126,9 @@ class _AuthStateGateState extends State<AuthStateGate> {
     if (profile.role == UserRole.clinicOwner &&
         profile.clinicOwnerApprovalStatus ==
             ClinicOwnerApprovalStatus.approved) {
-      return const ClinicStaffDashboardScreen();
+      return ClinicNavigationShell(
+        repository: widget.clinicManagementRepository,
+      );
     }
     return const ProfileStatusScreen(
       title: 'Account status unavailable',

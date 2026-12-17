@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 
-class PatientBottomNavigation extends StatelessWidget {
-  const PatientBottomNavigation({
+class AppNavigationDestination {
+  const AppNavigationDestination({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+}
+
+class AppBottomNavigation extends StatelessWidget {
+  const AppBottomNavigation({
+    required this.destinations,
     required this.selectedIndex,
     required this.onDestinationSelected,
     super.key,
   });
 
+  final List<AppNavigationDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
   @override
   Widget build(BuildContext context) {
-    const destinations = [
-      (Icons.home_rounded, 'Home'),
-      (Icons.confirmation_number_outlined, 'My Queue'),
-      (Icons.receipt_long_outlined, 'History'),
-      (Icons.person_outline_rounded, 'Profile'),
-    ];
-
     return SafeArea(
       top: false,
       child: Container(
@@ -33,8 +35,8 @@ class PatientBottomNavigation extends StatelessWidget {
             for (var index = 0; index < destinations.length; index++)
               Expanded(
                 child: _NavigationItem(
-                  icon: destinations[index].$1,
-                  label: destinations[index].$2,
+                  icon: destinations[index].icon,
+                  label: destinations[index].label,
                   selected: selectedIndex == index,
                   onTap: () => onDestinationSelected(index),
                 ),

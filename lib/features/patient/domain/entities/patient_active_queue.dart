@@ -1,4 +1,4 @@
-enum PatientQueueEntryStatus { waiting, serving }
+enum PatientQueueEntryStatus { waiting, serving, served, noShow, cancelled }
 
 enum PatientQueueSessionStatus { active, paused, completed }
 

@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/widgets/app_bottom_navigation.dart';
 import '../../domain/repositories/patient_clinic_repository.dart';
 import '../../domain/repositories/patient_queue_repository.dart';
-import '../widgets/patient_bottom_navigation.dart';
+import '../widgets/patient_navigation_destinations.dart';
 import 'patient_home_screen.dart';
 import 'patient_my_queue_screen.dart';
 import 'patient_profile_screen.dart';
@@ -47,6 +48,7 @@ class _PatientNavigationShellState extends State<PatientNavigationShell> {
       PatientMyQueueScreen(
         key: _queueScreenKey,
         repository: widget.queueRepository,
+        isVisible: _selectedIndex == 1,
       ),
       const PatientQueueHistoryScreen(),
       const PatientProfileScreen(),
@@ -54,7 +56,8 @@ class _PatientNavigationShellState extends State<PatientNavigationShell> {
 
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: screens),
-      bottomNavigationBar: PatientBottomNavigation(
+      bottomNavigationBar: AppBottomNavigation(
+        destinations: patientNavigationDestinations,
         selectedIndex: _selectedIndex,
         onDestinationSelected: _selectDestination,
       ),

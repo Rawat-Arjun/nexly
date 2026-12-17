@@ -9,17 +9,25 @@ import '../../domain/entities/patient_active_queue.dart';
 import '../../domain/repositories/patient_queue_repository.dart';
 
 class PatientMyQueueScreen extends StatefulWidget {
-  const PatientMyQueueScreen({required this.repository, super.key});
+  const PatientMyQueueScreen({
+    required this.repository,
+    this.isVisible = true,
+    super.key,
+  });
 
   final PatientQueueRepository repository;
+  final bool isVisible;
 
   @override
   PatientMyQueueScreenState createState() => PatientMyQueueScreenState();
 }
 
 class PatientMyQueueScreenState extends State<PatientMyQueueScreen> {
+  static const _refreshInterval = Duration(seconds: 20);
+
   List<PatientActiveQueue> _queues = const [];
   Future<void>? _loadFuture;
+  Timer? _refreshTimer;
   String? _errorMessage;
   String? _leavingEntryId;
   bool _isLoading = true;
@@ -28,7 +36,34 @@ class PatientMyQueueScreenState extends State<PatientMyQueueScreen> {
   @override
   void initState() {
     super.initState();
+    _syncPolling();
     unawaited(refresh());
+  }
+
+  @override
+  void didUpdateWidget(PatientMyQueueScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isVisible != widget.isVisible) {
+      _syncPolling();
+      if (widget.isVisible) unawaited(refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncPolling() {
+    _refreshTimer?.cancel();
+    if (widget.isVisible) {
+      _refreshTimer = Timer.periodic(_refreshInterval, (_) {
+        if (_loadFuture == null && _leavingEntryId == null) {
+          unawaited(refresh());
+        }
+      });
+    }
   }
 
   Future<void> refresh() {
@@ -163,9 +198,7 @@ class PatientMyQueueScreenState extends State<PatientMyQueueScreen> {
               const SizedBox(
                 height: 300,
                 child: Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xFF117B6C),
-                  ),
+                  child: CircularProgressIndicator(color: Color(0xFF117B6C)),
                 ),
               )
             else if (_hasLoaded && _queues.isEmpty && _errorMessage == null)
@@ -232,10 +265,7 @@ class _ActiveQueueCard extends StatelessWidget {
                   ),
                 ),
               ),
-              _QueueStatusBadge(
-                label: isServing ? 'Now serving' : 'Waiting',
-                isServing: isServing,
-              ),
+              _QueueStatusBadge(status: queue.status),
             ],
           ),
           const SizedBox(height: 6),
@@ -264,7 +294,9 @@ class _ActiveQueueCard extends StatelessWidget {
                   label: 'Position',
                   value: isServing
                       ? 'Now serving'
-                      : '${queue.patientsAhead + 1}',
+                      : queue.status == PatientQueueEntryStatus.waiting
+                      ? '${queue.patientsAhead + 1}'
+                      : '—',
                 ),
               ),
               Expanded(
@@ -272,6 +304,8 @@ class _ActiveQueueCard extends StatelessWidget {
                   label: 'Est. wait',
                   value: isServing
                       ? 'Now'
+                      : queue.status != PatientQueueEntryStatus.waiting
+                      ? '—'
                       : estimatedWait == null
                       ? 'Unavailable'
                       : '${estimatedWait.round()} min',
@@ -285,6 +319,28 @@ class _ActiveQueueCard extends StatelessWidget {
               'This queue is temporarily paused.',
               style: TextStyle(
                 color: Color(0xFF94682C),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (queue.status == PatientQueueEntryStatus.served ||
+              queue.status == PatientQueueEntryStatus.noShow ||
+              queue.status == PatientQueueEntryStatus.cancelled) ...[
+            const SizedBox(height: 12),
+            Text(
+              switch (queue.status) {
+                PatientQueueEntryStatus.served =>
+                  'The clinic marked this visit as served.',
+                PatientQueueEntryStatus.noShow =>
+                  'The clinic marked this visit as a no-show.',
+                PatientQueueEntryStatus.cancelled =>
+                  'This queue entry has been cancelled.',
+                PatientQueueEntryStatus.waiting ||
+                PatientQueueEntryStatus.serving => '',
+              },
+              style: const TextStyle(
+                color: Color(0xFF687C77),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -335,19 +391,39 @@ class _QueueMetric extends StatelessWidget {
 }
 
 class _QueueStatusBadge extends StatelessWidget {
-  const _QueueStatusBadge({required this.label, required this.isServing});
+  const _QueueStatusBadge({required this.status});
 
-  final String label;
-  final bool isServing;
+  final PatientQueueEntryStatus status;
 
   @override
   Widget build(BuildContext context) {
-    final background = isServing
-        ? const Color(0xFFE7F2F8)
-        : const Color(0xFFEAF4F0);
-    final foreground = isServing
-        ? const Color(0xFF176D9A)
-        : const Color(0xFF176F62);
+    final (label, background, foreground) = switch (status) {
+      PatientQueueEntryStatus.waiting => (
+        'Waiting',
+        const Color(0xFFEAF4F0),
+        const Color(0xFF176F62),
+      ),
+      PatientQueueEntryStatus.serving => (
+        'Now serving',
+        const Color(0xFFE7F2F8),
+        const Color(0xFF176D9A),
+      ),
+      PatientQueueEntryStatus.served => (
+        'Served',
+        const Color(0xFFEAF4F0),
+        const Color(0xFF176F62),
+      ),
+      PatientQueueEntryStatus.noShow => (
+        'No-show',
+        const Color(0xFFFFF1F0),
+        const Color(0xFF8E3F3A),
+      ),
+      PatientQueueEntryStatus.cancelled => (
+        'Cancelled',
+        const Color(0xFFF0F2F1),
+        const Color(0xFF687C77),
+      ),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
@@ -382,7 +458,7 @@ class _EmptyQueueState extends StatelessWidget {
           ),
           SizedBox(height: 12),
           Text(
-            'No active queues',
+            'No queue updates today',
             style: TextStyle(
               color: Color(0xFF183B35),
               fontSize: 18,
@@ -391,7 +467,7 @@ class _EmptyQueueState extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'Your active queue entries will appear here.',
+            'Your active and completed queue entries for today will appear here.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Color(0xFF7C8D89), fontSize: 13),
           ),
